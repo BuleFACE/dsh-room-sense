@@ -99,7 +99,7 @@
   <!-- ============ HEADER ============ -->
   <div class="hd">
     <div class="hd-l">
-      <div class="tag"><i></i>AaaS × MATRIX · 架构设计 v1</div>
+      <div class="tag"><i></i>AaaS × MATRIX · 架构设计 v1.4（B33-C07）</div>
       <h1>群聊<em>在场智能体</em>：从「消息触发」到「持续在场」</h1>
       <div class="sub">四条能力链：<b>入座</b>（常驻会话）· <b>旁听</b>（三层注意力）· <b>插话</b>（发言治理）· <b>接活</b>（@ 回溯 → 议题簿 → 任务板）</div>
     </div>
@@ -133,8 +133,8 @@
     </div>
     <div class="arw"><svg width="30" height="16" viewBox="0 0 30 16"><path d="M0 8H25M19 3l6 5-6 5" stroke="#C9CDD4" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
     <div class="step hi">
-      <div class="row"><div class="n">5</div><div class="t">dsh 在场会话决策</div></div>
-      <div class="s">speak / claim / react / silent</div>
+      <div class="row"><div class="n">5</div><div class="t">引擎会话决策</div></div>
+      <div class="s">经平台门面 · 同 sessionId 复用</div>
     </div>
     <div class="arw"><svg width="30" height="16" viewBox="0 0 30 16"><path d="M0 8H25M19 3l6 5-6 5" stroke="#C9CDD4" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
     <div class="step grn">
@@ -196,7 +196,7 @@
           <h3><span class="dot"></span>Synapse Homeserver</h3>
           <ul>
             <li>/sync 增量 · /messages 反向分页</li>
-            <li>history_visibility 决定 Agent 能看多远</li>
+            <li>history_visibility 对已 join 设备不适用</li>
             <li>PL 决定 Agent 能否发言</li>
             <li>成员变更、房间创建即时推送</li>
           </ul>
@@ -206,16 +206,26 @@
           <h3><span class="dot"></span>AS 网关 · 上行</h3>
           <ul>
             <li>/transactions 推送全量房间事件</li>
-            <li>无需每个 Agent 跑 sync 循环</li>
+            <li>非加密房间走 AS 通道（channel=as）</li>
             <li>命名空间 @agent-*:server 归 AS 托管</li>
-            <li>一条长连接承载全部 Agent</li>
+            <li>全量接收、只落库不触发（I-03）</li>
           </ul>
           <div class="out">→ 进总线前统一打标与幂等</div>
         </div>
         <div class="card">
+          <h3><span class="dot"></span>设备 sidecar · 加密房间</h3>
+          <ul>
+            <li>一智能体一账号，加密房间一房一设备</li>
+            <li>AS 代登录 → 设备 token → /sync 收密文</li>
+            <li>Olm/Megolm 用 Apache-2.0 SDK，不自写密码学</li>
+            <li>分片：一致性哈希，本期单 worker</li>
+          </ul>
+          <div class="out">→ channel=device · decrypted=true</div>
+        </div>
+        <div class="card">
           <h3><span class="dot"></span>AS 网关 · 下行</h3>
           <ul>
-            <li>asbot 代发 message / typing / m.read / reaction</li>
+            <li>asbot 代发（仅非加密房间）message / typing / reaction</li>
             <li>幂等：txn_id + event_id 双键去重</li>
             <li>限速：房间 QPS + 令牌桶</li>
             <li>失败重试，超阈值回落总线重投</li>
@@ -236,7 +246,7 @@
             <li>过滤自身回声与重复推送</li>
             <li>统一归一：发送者 / 时间 / 类型 / 锚点</li>
           </ul>
-          <div class="out">out: room.{id}.event</div>
+          <div class="out">out: room.{room_key}.c{L}.event</div>
         </div>
         <div class="card">
           <h3><span class="dot"></span>L1 Attention Scorer</h3>
@@ -254,7 +264,7 @@
             <li>每 K 条滚动压缩，长群不爆上下文</li>
             <li>@ 时直接命中「已定案方案段」</li>
           </ul>
-          <div class="out">out: room.{id}.digest</div>
+          <div class="out">out: room.{room_key}.c{L}.digest</div>
         </div>
         <div class="card">
           <h3><span class="dot"></span>Speak Governor</h3>
@@ -284,17 +294,17 @@
         <div class="card">
           <h3><span class="dot"></span>JetStream 主体</h3>
           <ul>
-            <li>room.{id}.event — 全量事件流</li>
-            <li>room.{id}.attention — 注意力事件</li>
-            <li>room.{id}.digest — 议题簿变更</li>
+            <li>room.{room_key}.c{L}.event — 全量事件流</li>
+            <li>room.{room_key}.c{L}.attention — 注意力事件</li>
+            <li>room.{room_key}.c{L}.digest — 议题簿变更</li>
             <li>agent.{id}.inbox — 上下文包 / 任务</li>
           </ul>
-          <div class="out">→ 房间分区，Agent 维度订阅</div>
+          <div class="out">→ 并入现有 ORG_EVENTS 流 · per-msg TTL</div>
         </div>
         <div class="card">
           <h3><span class="dot"></span>投递语义</h3>
           <ul>
-            <li>durable consumer：每 Agent 只订自己的房间</li>
+            <li>durable consumer：按 (agent, room) 过滤，密级靠订阅授权</li>
             <li>至少一次 + event_id 幂等 ≈ 恰好一次</li>
             <li>per-room-per-agent 串行，自己不跟自己抢</li>
             <li>@ 事件走高优通道，跳过打分排队</li>
@@ -323,30 +333,30 @@
           <ul>
             <li>preset → profile 单向渲染</li>
             <li>新增 attention profile：话题敏感度 / 发言倾向 / 静默房间</li>
-            <li>与模型路由、工具集同源渲染</li>
+            <li>system 段 / 工具白名单登记为预设字段（I11/I14a）</li>
             <li>注意力是「人设」的一部分，不是硬编码</li>
           </ul>
           <div class="out">→ 角色卡决定它关心什么</div>
         </div>
         <div class="card">
-          <h3><span class="dot"></span>dsh base 在场会话</h3>
+          <h3><span class="dot"></span>平台桥托管的引擎会话</h3>
           <ul>
-            <li>一（预设 × 模型路由）一常驻进程</li>
-            <li>session/resume 续聊，长生命周期</li>
-            <li>上下文包按需注入，不重启进程</li>
-            <li>这就是「坐在屏幕前」的那个 session</li>
+            <li>sdk-host 模式：dsh-base + dsh-sdk-app（B30 已改造）</li>
+            <li>池键（profile × 路由 × 预设），一进程挂多会话</li>
+            <li>空闲 5min 回收 · 上限 16 · resume 续聊，真相源 C7</li>
+            <li>上下文无 SDK 旁路：触发消息 + MCP 工具 + 预设 system 段</li>
           </ul>
-          <div class="out">→ 常驻而非每次冷启</div>
+          <div class="out">→ Room Sense 不自建宿主</div>
         </div>
         <div class="card">
-          <h3><span class="dot"></span>SDK JSON-RPC 契约</h3>
+          <h3><span class="dot"></span>平台会话接口（强制遵守）</h3>
           <ul>
-            <li>入：Context Envelope（议题簿 + 原文 + 增量 + 能力卡）</li>
-            <li>出：Action Envelope（speak / claim / react / silent）</li>
-            <li>silent 也回报，用于阈值调优</li>
-            <li>超时降级：先回「收到，稍后给结论」</li>
+            <li>入：POST /v1/chat/completions · 同 sessionId 复用</li>
+            <li>出：C7 读面会话事件 → 提取动作意图</li>
+            <li>引擎 stdio JSON-RPC 由平台桥实现，不直调</li>
+            <li>TRIMMED 走冷启动 · 超时先回「收到，稍后给结论」</li>
           </ul>
-          <div class="out">→ 网关与 AaaS 的唯一契约</div>
+          <div class="out">→ 引擎锁 0.2.3-alpha.3 · 按批次窗口升</div>
         </div>
         <div class="card">
           <h3><span class="dot"></span>能力卡 & 任务板</h3>
