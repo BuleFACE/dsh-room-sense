@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>群聊在场智能体架构</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:2560px;height:1600px;overflow:hidden}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Source Han Sans SC","Noto Sans CJK SC",sans-serif;
+    background:#F7F8FA;color:#1D2129;-webkit-font-smoothing:antialiased;
+  }
+  .canvas{width:2560px;height:1600px;padding:44px 56px;display:flex;flex-direction:column}
+
+  /* ---------- header ---------- */
+  .hd{height:164px;display:flex;align-items:flex-end;justify-content:space-between;flex:none}
+  .hd-l{display:flex;flex-direction:column;gap:13px}
+  .tag{display:inline-flex;align-items:center;gap:9px;font-size:15px;color:#165DFF;font-weight:700;letter-spacing:1.6px}
+  .tag i{width:9px;height:9px;border-radius:2px;background:#165DFF;display:block}
+  h1{font-size:50px;font-weight:700;letter-spacing:-.6px;line-height:1.12}
+  h1 em{font-style:normal;color:#165DFF;margin-right:2px}
+  .sub{font-size:20px;color:#4E5969;letter-spacing:.2px}
+  .sub b{color:#1D2129;font-weight:600}
+  .hd-r{text-align:right;font-size:15px;color:#86909C;line-height:2}
+  .hd-r b{display:block;color:#4E5969;font-weight:600;font-size:16px}
+
+  /* ---------- flow strip ---------- */
+  .flow{height:132px;margin-top:26px;display:flex;align-items:center;gap:0;flex:none}
+  .step{flex:1;height:112px;background:#fff;border:1px solid #E5E6EB;border-radius:14px;
+    padding:16px 20px;display:flex;flex-direction:column;gap:7px;justify-content:center;
+    box-shadow:0 2px 8px rgba(29,33,41,.035);position:relative}
+  .step .row{display:flex;align-items:center;gap:10px}
+  .step .n{width:24px;height:24px;border-radius:7px;background:#F2F3F5;color:#4E5969;
+    font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+  .step .t{font-size:19px;font-weight:650;letter-spacing:.2px}
+  .step .s{font-size:14px;color:#86909C;font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;letter-spacing:.1px}
+  .step.hi{border-color:#165DFF;background:#F5F8FF}
+  .step.hi .n{background:#165DFF;color:#fff}
+  .step.grn{border-color:#00B42A;background:#F4FCF6}
+  .step.grn .n{background:#00B42A;color:#fff}
+  .arw{width:34px;height:112px;display:flex;align-items:center;justify-content:center;flex:none}
+
+  /* ---------- columns ---------- */
+  .cols{flex:1;margin-top:26px;display:grid;grid-template-columns:repeat(5,1fr);gap:24px;min-height:0}
+  .col{display:flex;flex-direction:column;min-height:0}
+  .col-head{display:flex;align-items:baseline;gap:11px;margin-bottom:14px;padding-left:2px;flex:none}
+  .col-head .num{font-size:14px;font-weight:700;padding:3px 9px;border-radius:6px;color:#fff;letter-spacing:.5px}
+  .col-head .t{font-size:26px;font-weight:700;letter-spacing:-.2px}
+  .col-head .en{font-size:14px;color:#86909C;letter-spacing:.6px}
+  .col-head .bdg{font-size:13px;padding:2px 8px;border-radius:5px;margin-left:2px;font-weight:600}
+  .bdg-have{background:#F2F3F5;color:#86909C}
+  .bdg-new{background:#E8FFEA;color:#00A027}
+  .col-body{flex:1;display:flex;flex-direction:column;gap:14px;min-height:0}
+  .col-body::before{content:"";display:block;height:3px;border-radius:3px;margin-bottom:2px;flex:none}
+
+  .c1 .num{background:#86909C} .c1 .col-body::before{background:#C9CDD4}
+  .c2 .num{background:#165DFF} .c2 .col-body::before{background:#94BFFF}
+  .c3 .num{background:#00B42A} .c3 .col-body::before{background:#7BE188}
+  .c4 .num{background:#722ED1} .c4 .col-body::before{background:#C6A6F5}
+  .c5 .num{background:#FF7D00} .c5 .col-body::before{background:#FFC08A}
+
+  .card{background:#fff;border:1px solid #E5E6EB;border-radius:14px;padding:18px 21px;
+    display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;justify-content:center;
+    box-shadow:0 2px 8px rgba(29,33,41,.03)}
+  .card h3{font-size:20px;font-weight:650;letter-spacing:.1px;display:flex;align-items:center;gap:8px;margin-bottom:2px}
+  .card h3 .dot{width:6px;height:6px;border-radius:50%;flex:none}
+  .card ul{display:flex;flex-direction:column;gap:5px}
+  .card li{font-size:15.5px;line-height:1.45;color:#4E5969;list-style:none;padding-left:13px;position:relative}
+  .card li::before{content:"";position:absolute;left:0;top:9px;width:4px;height:4px;border-radius:50%;background:#C9CDD4}
+  .card .out{margin-top:7px;padding-top:8px;border-top:1px dashed #EBEDF0;
+    font-size:13.5px;color:#86909C;font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+
+  .c1 .card h3 .dot{background:#86909C}
+  .c2 .card h3 .dot{background:#165DFF}
+  .c4 .card h3 .dot{background:#722ED1}
+  .c5 .card h3 .dot{background:#FF7D00}
+
+  /* 新增列：绿色高亮 */
+  .c3 .card{border-color:#B7F0BF;background:#FBFEFC;border-left:4px solid #00B42A;padding:13px 18px;
+    box-shadow:0 3px 12px rgba(0,180,42,.07)}
+  .c3 .card h3{font-size:18.5px;margin-bottom:0}
+  .c3 .card h3 .dot{background:#00B42A}
+  .c3 .card li{font-size:14.8px;line-height:1.4}
+  .c3 .card li::before{background:#A6E8B0}
+  .c3 .card .out{font-size:12.8px;margin-top:10px;padding-top:7px}
+
+  /* ---------- storage ---------- */
+  .store{margin-top:24px;height:120px;display:grid;grid-template-columns:repeat(4,1fr);gap:20px;flex:none}
+  .st{background:#fff;border:1px solid #E5E6EB;border-radius:12px;padding:14px 18px;
+    display:flex;flex-direction:column;gap:6px;justify-content:center}
+  .st .st-h{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:650}
+  .st .st-h .ic{width:22px;height:22px;border-radius:6px;background:#F2F3F5;display:flex;align-items:center;justify-content:center;font-size:12px;color:#4E5969;font-weight:700}
+  .st .st-b{font-size:14px;color:#86909C;line-height:1.45}
+</style>
+</head>
+<body>
+<div class="canvas">
+
+  <!-- ============ HEADER ============ -->
+  <div class="hd">
+    <div class="hd-l">
+      <div class="tag"><i></i>AaaS × MATRIX · 架构设计 v1</div>
+      <h1>群聊<em>在场智能体</em>：从「消息触发」到「持续在场」</h1>
+      <div class="sub">四条能力链：<b>入座</b>（常驻会话）· <b>旁听</b>（三层注意力）· <b>插话</b>（发言治理）· <b>接活</b>（@ 回溯 → 议题簿 → 任务板）</div>
+    </div>
+    <div class="hd-r">
+      <b>同一套底座 · 两条触发路径</b>
+      氛围感知 ambient ／ 定向任务 mention<br>
+      新增仅一处：场务 Room Sense
+    </div>
+  </div>
+
+  <!-- ============ FLOW ============ -->
+  <div class="flow">
+    <div class="step">
+      <div class="row"><div class="n">1</div><div class="t">群聊事件</div></div>
+      <div class="s">m.room.message</div>
+    </div>
+    <div class="arw"><svg width="30" height="16" viewBox="0 0 30 16"><path d="M0 8H25M19 3l6 5-6 5" stroke="#C9CDD4" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="step">
+      <div class="row"><div class="n">2</div><div class="t">AS 网关上行</div></div>
+      <div class="s">/transactions · txn 幂等</div>
+    </div>
+    <div class="arw"><svg width="30" height="16" viewBox="0 0 30 16"><path d="M0 8H25M19 3l6 5-6 5" stroke="#C9CDD4" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="step grn">
+      <div class="row"><div class="n">3</div><div class="t">L0 落库 · L1 打分</div></div>
+      <div class="s">attention ≥ θ</div>
+    </div>
+    <div class="arw"><svg width="30" height="16" viewBox="0 0 30 16"><path d="M0 8H25M19 3l6 5-6 5" stroke="#C9CDD4" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="step grn">
+      <div class="row"><div class="n">4</div><div class="t">组上下文包</div></div>
+      <div class="s">议题簿 + 近 N 条 + 增量</div>
+    </div>
+    <div class="arw"><svg width="30" height="16" viewBox="0 0 30 16"><path d="M0 8H25M19 3l6 5-6 5" stroke="#C9CDD4" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="step hi">
+      <div class="row"><div class="n">5</div><div class="t">dsh 在场会话决策</div></div>
+      <div class="s">speak / claim / react / silent</div>
+    </div>
+    <div class="arw"><svg width="30" height="16" viewBox="0 0 30 16"><path d="M0 8H25M19 3l6 5-6 5" stroke="#C9CDD4" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="step grn">
+      <div class="row"><div class="n">6</div><div class="t">Governor 审批</div></div>
+      <div class="s">配额 · 冷却 · 发言令牌</div>
+    </div>
+    <div class="arw"><svg width="30" height="16" viewBox="0 0 30 16"><path d="M0 8H25M19 3l6 5-6 5" stroke="#C9CDD4" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="step">
+      <div class="row"><div class="n">7</div><div class="t">asbot 回帖</div></div>
+      <div class="s">回复锚点 · m.typing 预热</div>
+    </div>
+  </div>
+
+  <!-- ============ COLUMNS ============ -->
+  <div class="cols">
+
+    <!-- 1 群聊现场 -->
+    <div class="col c1">
+      <div class="col-head"><span class="num">①</span><span class="t">群聊现场</span><span class="en">ROOM</span><span class="bdg bdg-have">已有</span></div>
+      <div class="col-body">
+        <div class="card">
+          <h3><span class="dot"></span>人类成员</h3>
+          <ul>
+            <li>Element Web / 桌面 / 移动端</li>
+            <li>日常对话、@、传文件、投票</li>
+            <li>用 👍👎 reaction 回评 Agent 发言</li>
+            <li>通过房间 PL 决定 Agent 能否说话</li>
+          </ul>
+          <div class="out">→ m.room.message 事件流</div>
+        </div>
+        <div class="card">
+          <h3><span class="dot"></span>Matrix 群房间</h3>
+          <ul>
+            <li>#dsh-交付 · #运维值班 · #架构评审</li>
+            <li>成员：人类 N + @agent-* 若干</li>
+            <li>事件：message / reaction / member / topic</li>
+            <li>一个群 = 一个上下文边界</li>
+          </ul>
+          <div class="out">→ room timeline 按 event_id 有序</div>
+        </div>
+        <div class="card">
+          <h3><span class="dot"></span>同群智能体同事</h3>
+          <ul>
+            <li>架构师 / 运维 / 测试 三类 Agent</li>
+            <li>共享同一份时间线与议题簿</li>
+            <li>各自身份用独立 Matrix 账号，可单独 @</li>
+            <li>抢话由房间级令牌仲裁，不靠 prompt</li>
+          </ul>
+          <div class="out">→ 多 Agent 谦让（lease）</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2 接入层 -->
+    <div class="col c2">
+      <div class="col-head"><span class="num">②</span><span class="t">接入层</span><span class="en">GATEWAY</span><span class="bdg bdg-have">已有·扩展</span></div>
+      <div class="col-body">
+        <div class="card">
+          <h3><span class="dot"></span>Synapse Homeserver</h3>
+          <ul>
+            <li>/sync 增量 · /messages 反向分页</li>
+            <li>history_visibility 决定 Agent 能看多远</li>
+            <li>PL 决定 Agent 能否发言</li>
+            <li>成员变更、房间创建即时推送</li>
+          </ul>
+          <div class="out">→ 冷路径 backfill 的唯一来源</div>
+        </div>
+        <div class="card">
+          <h3><span class="dot"></span>AS 网关 · 上行</h3>
+          <ul>
+            <li>/transactions 推送全量房间事件</li>
+            <li>无需每个 Agent 跑 sync 循环</li>
+            <li>命名空间 @agent-*:server 归 AS 托管</li>
+            <li>一条长连接承载全部 Agent</li>
+          </ul>
+          <div class="out">→ 进总线前统一打标与幂等</div>
+        </div>
+        <div class="card">
+          <h3><span class="dot"></span>AS 网关 · 下行</h3>
+          <ul>
+            <li>asbot 代发 message / typing / m.read / reaction</li>
+            <li>幂等：txn_id + event_id 双键去重</li>
+            <li>限速：房间 QPS + 令牌桶</li>
+            <li>失败重试，超阈值回落总线重投</li>
+          </ul>
+          <div class="out">→ 微行为与正话走同一通道</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3 场务 -->
+    <div class="col c3">
+      <div class="col-head"><span class="num">③</span><span class="t">场务</span><span class="en">ROOM SENSE</span><span class="bdg bdg-new">新增核心</span></div>
+      <div class="col-body">
+        <div class="card">
+          <h3><span class="dot"></span>L0 Timeline Ingestor</h3>
+          <ul>
+            <li>event_id 幂等、房间内单调有序</li>
+            <li>过滤自身回声与重复推送</li>
+            <li>统一归一：发送者 / 时间 / 类型 / 锚点</li>
+          </ul>
+          <div class="out">out: room.{id}.event</div>
+        </div>
+        <div class="card">
+          <h3><span class="dot"></span>L1 Attention Scorer</h3>
+          <ul>
+            <li>硬信号：@我 / 回复我 / 名字 / 领域词</li>
+            <li>软信号：小模型判「是否在我的能力域」</li>
+            <li>输出分数 + 理由短语，可审计</li>
+          </ul>
+          <div class="out">out: attention ∈ [0,1]</div>
+        </div>
+        <div class="card">
+          <h3><span class="dot"></span>议题簿 Digest Builder</h3>
+          <ul>
+            <li>话题分段 · 参与人 · 决策 · 待办</li>
+            <li>每 K 条滚动压缩，长群不爆上下文</li>
+            <li>@ 时直接命中「已定案方案段」</li>
+          </ul>
+          <div class="out">out: room.{id}.digest</div>
+        </div>
+        <div class="card">
+          <h3><span class="dot"></span>Speak Governor</h3>
+          <ul>
+            <li>配额：房间/小时 · 全局并发 · 冷却</li>
+            <li>插话窗口：语义停顿 · 无人 typing</li>
+            <li>房间级发言令牌 + 内容去重</li>
+          </ul>
+          <div class="out">out: 放行 / 排队 / 抑制</div>
+        </div>
+        <div class="card">
+          <h3><span class="dot"></span>Presence Actor</h3>
+          <ul>
+            <li>m.read 已读：让人看到「它看过了」</li>
+            <li>m.typing：思考中先亮「正在输入」</li>
+            <li>reaction：低成本表态，不刷屏</li>
+          </ul>
+          <div class="out">out: 微行为流</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4 事件总线 -->
+    <div class="col c4">
+      <div class="col-head"><span class="num">④</span><span class="t">事件总线</span><span class="en">NATS</span><span class="bdg bdg-have">已有</span></div>
+      <div class="col-body">
+        <div class="card">
+          <h3><span class="dot"></span>JetStream 主体</h3>
+          <ul>
+            <li>room.{id}.event — 全量事件流</li>
+            <li>room.{id}.attention — 注意力事件</li>
+            <li>room.{id}.digest — 议题簿变更</li>
+            <li>agent.{id}.inbox — 上下文包 / 任务</li>
+          </ul>
+          <div class="out">→ 房间分区，Agent 维度订阅</div>
+        </div>
+        <div class="card">
+          <h3><span class="dot"></span>投递语义</h3>
+          <ul>
+            <li>durable consumer：每 Agent 只订自己的房间</li>
+            <li>至少一次 + event_id 幂等 ≈ 恰好一次</li>
+            <li>per-room-per-agent 串行，自己不跟自己抢</li>
+            <li>@ 事件走高优通道，跳过打分排队</li>
+          </ul>
+          <div class="out">→ 不重、不漏、不乱序</div>
+        </div>
+        <div class="card">
+          <h3><span class="dot"></span>回程通道</h3>
+          <ul>
+            <li>agent.{id}.outbox — 动作包回传</li>
+            <li>Governor 审批通过 → AS 下行</li>
+            <li>审批记录落 Decision Audit</li>
+            <li>超时未发 → 作废，不延后补发</li>
+          </ul>
+          <div class="out">→ 闭合「决策 → 落地」回路</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5 智能体层 -->
+    <div class="col c5">
+      <div class="col-head"><span class="num">⑤</span><span class="t">智能体层</span><span class="en">AaaS / dsh</span><span class="bdg bdg-have">已有</span></div>
+      <div class="col-body">
+        <div class="card">
+          <h3><span class="dot"></span>AaaS 控制面</h3>
+          <ul>
+            <li>preset → profile 单向渲染</li>
+            <li>新增 attention profile：话题敏感度 / 发言倾向 / 静默房间</li>
+            <li>与模型路由、工具集同源渲染</li>
+            <li>注意力是「人设」的一部分，不是硬编码</li>
+          </ul>
+          <div class="out">→ 角色卡决定它关心什么</div>
+        </div>
+        <div class="card">
+          <h3><span class="dot"></span>dsh base 在场会话</h3>
+          <ul>
+            <li>一（预设 × 模型路由）一常驻进程</li>
+            <li>session/resume 续聊，长生命周期</li>
+            <li>上下文包按需注入，不重启进程</li>
+            <li>这就是「坐在屏幕前」的那个 session</li>
+          </ul>
+          <div class="out">→ 常驻而非每次冷启</div>
+        </div>
+        <div class="card">
+          <h3><span class="dot"></span>SDK JSON-RPC 契约</h3>
+          <ul>
+            <li>入：Context Envelope（议题簿 + 原文 + 增量 + 能力卡）</li>
+            <li>出：Action Envelope（speak / claim / react / silent）</li>
+            <li>silent 也回报，用于阈值调优</li>
+            <li>超时降级：先回「收到，稍后给结论」</li>
+          </ul>
+          <div class="out">→ 网关与 AaaS 的唯一契约</div>
+        </div>
+        <div class="card">
+          <h3><span class="dot"></span>能力卡 & 任务板</h3>
+          <ul>
+            <li>Capability Card：声明「我能接哪类活」</li>
+            <li>揽活 → 建任务 → 回帖认领 → 执行</li>
+            <li>结果回帖并关闭任务</li>
+            <li>没有任务卡的「我来」视为无效承诺</li>
+          </ul>
+          <div class="out">→ 揽活落账，可追踪</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============ STORAGE ============ -->
+  <div class="store">
+    <div class="st">
+      <div class="st-h"><span class="ic">TL</span>Room Timeline Store</div>
+      <div class="st-b">事件日志，可回放；冷启动 backfill 的基线</div>
+    </div>
+    <div class="st">
+      <div class="st-h"><span class="ic">DG</span>Digest Store</div>
+      <div class="st-b">议题簿版本化，可追溯「何时定的案」</div>
+    </div>
+    <div class="st">
+      <div class="st-h"><span class="ic">VI</span>Vector Index</div>
+      <div class="st-b">话题 / 能力语义匹配，供 L1 打分</div>
+    </div>
+    <div class="st">
+      <div class="st-h"><span class="ic">AU</span>Decision Audit</div>
+      <div class="st-b">说 / 不说的决策日志 + 人类回评</div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
