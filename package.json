@@ -1,0 +1,54 @@
+{
+  "name": "dsh-room-sense",
+  "version": "1.5.0",
+  "private": true,
+  "description": "Room Sense V1.5",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p packages/room-sense/web",
+    "test": "vitest run",
+    "e2e": "vitest run test/e2e-recovery.spec.ts packages/room-sense/test",
+    "demo": "tsx packages/room-sense/demo.ts",
+    "demo:admin": "tsx packages/room-sense/admin-demo.ts",
+    "inspect": "tsx packages/room-sense/inspect-cli.ts",
+    "test:watch": "vitest",
+    "build": "tsc -p tsconfig.build.json && node scripts/build-assets.mjs",
+    "start": "tsx packages/room-sense/src/main.ts",
+    "scenario": "tsx packages/room-sense/scenario.ts",
+    "verify:stage8": "vitest run packages/room-sense/test/stage8.spec.ts",
+    "verify:release":"vitest run packages/room-sense/test/release.spec.ts",
+    "maintenance":"tsx packages/room-sense/maintenance.ts",
+    "drill":"tsx packages/room-sense/drill.ts",
+    "bench":"tsx packages/room-sense/bench.ts",
+    "trace":"tsx packages/room-sense/trace.ts",
+    "verify:stage9":"vitest run packages/room-sense/test/stage9.spec.ts",
+    "verify:stage10":"vitest run packages/room-sense/test/stage10.spec.ts",
+    "verify:stage11":"vitest run packages/room-sense/test/stage11.spec.ts",
+    "verify:stage12":"vitest run packages/room-sense/test/stage12",
+    "bench:crypto":"node --expose-gc --import tsx packages/room-sense/crypto-drill.ts auto capacity",
+    "verify:stage13":"vitest run packages/room-sense/test/stage13",
+    "verify:protocol":"vitest run packages/room-sense/test/stage10 packages/room-sense/test/stage11 packages/room-sense/test/stage12 packages/room-sense/test/stage13",
+    "client:infra":"tsx packages/room-sense/infrastructure.ts",
+    "client:enroll":"tsx packages/room-sense/enroll.ts",
+    "verify:infra":"tsx packages/room-sense/infra-drill.ts",
+    "client:release":"node scripts/client-release.mjs",
+    "verify:clean":"node scripts/verify-clean.mjs",
+    "verify:image":"node scripts/verify-image.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@types/node": "^22.10.0",
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "esbuild": "^0.25.12",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

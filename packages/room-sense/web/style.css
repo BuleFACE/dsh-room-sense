@@ -1,0 +1,82 @@
+body {
+  margin: 0;
+  background: #f4f6fa;
+  color: #172942;
+  font-family: system-ui, 'Microsoft YaHei', sans-serif;
+}
+main {
+  max-width: 1120px;
+  margin: auto;
+  padding: 24px;
+}
+header,
+nav {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+header {
+  padding-bottom: 24px;
+}
+header strong {
+  font-size: 22px;
+  letter-spacing: -0.6px;
+}
+header button {
+  margin-left: auto;
+}
+nav .arco-select {
+  width: min(300px, 100%);
+}
+nav .arco-input-number {
+  width: 104px;
+}
+section {
+  margin: 16px 0;
+  background: white;
+  padding: 22px;
+  border-radius: 12px;
+  border: 1px solid #e5eaf0;
+  overflow: auto;
+}
+h2 {
+  font-size: 17px;
+  margin: 0 0 18px;
+}
+small,
+p {
+  font-size: 13px;
+  font-weight: 400;
+  color: #65758a;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 12px;
+}
+.metrics section {
+  margin-bottom: 0;
+  color: #596b83;
+}
+.metrics b {
+  display: block;
+  font-size: 28px;
+  color: #172942;
+  margin-top: 8px;
+}
+.login {
+  max-width: 360px;
+  margin: 12vh auto;
+  padding: 36px;
+}
+.login button {
+  width: 100%;
+  margin-top: 18px;
+}
+p[role='alert'] {
+  color: #b32037;
+}
+td button + button {
+  margin-left: 6px;
+}

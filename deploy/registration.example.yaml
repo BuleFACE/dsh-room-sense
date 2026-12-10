@@ -1,0 +1,14 @@
+id: room-sense-test
+url: http://room-sense:8090
+as_token: REPLACE_AS_TOKEN
+hs_token: REPLACE_HS_TOKEN
+sender_localpart: room_sense
+rate_limited: false
+namespaces:
+  users:
+    - exclusive: true
+      regex: '^@(ops|dev):example\.org$'
+  aliases: []
+  rooms:
+    - exclusive: false
+      regex: '^!sandbox:example\.org$'

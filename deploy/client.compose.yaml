@@ -1,0 +1,72 @@
+name: room-sense-client
+x-data: &data
+  RS_CONFIG_FILE: /run/client/rooms.json
+  RS_DATABASE_URL_FILE: /run/client/database_url
+  RS_NATS_URL: nats://bus:4222
+  RS_CONSUMER: RS_CLIENT
+services:
+  db:
+    image: postgres:17-bookworm
+    platform: linux/arm64
+    pull_policy: never
+    environment:
+      POSTGRES_DB: roomsense
+      POSTGRES_PASSWORD_FILE: /run/private/pg_root
+    volumes:
+      - pg:/var/lib/postgresql/data
+      - "${RS_SECRETS_DIR:?}/bootstrap/pg_root:/run/private/pg_root:ro"
+      - "${RS_SECRETS_DIR:?}/bootstrap/init.sql:/docker-entrypoint-initdb.d/01-role.sql:ro"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "roomsense"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+  bus:
+    image: nats:2.12-alpine
+    platform: linux/arm64
+    pull_policy: never
+    command: ["-c", "/etc/nats/room.conf"]
+    volumes:
+      - js:/data
+      - "${RS_SECRETS_DIR:?}/bootstrap/nats.conf:/etc/nats/room.conf:ro"
+  init:
+    image: "${RS_IMAGE:?}"
+    platform: linux/arm64
+    pull_policy: never
+    command: ["node","--import","tsx","packages/room-sense/infrastructure.ts","init"]
+    healthcheck: { disable: true }
+    depends_on:
+      db: { condition: service_healthy }
+      bus: { condition: service_started }
+    environment:
+      <<: *data
+      RS_NATS_BOOTSTRAP_FILE: /run/private/nats_bootstrap
+    volumes:
+      - "${RS_SECRETS_DIR:?}/bootstrap/nats_bootstrap:/run/private/nats_bootstrap:ro"
+      - "${RS_SECRETS_DIR:?}/client/rooms.json:/run/client/rooms.json:ro"
+      - "${RS_SECRETS_DIR:?}/client/database_url:/run/client/database_url:ro"
+  room-sense:
+    image: "${RS_IMAGE:?}"
+    platform: linux/arm64
+    pull_policy: never
+    depends_on:
+      init: { condition: service_completed_successfully }
+    restart: unless-stopped
+    ports: ["127.0.0.1:8090:8090"]
+    environment:
+      <<: *data
+      RS_MATRIX_MODE: client
+      RS_MODE: observe
+      RS_MATRIX_ORIGIN: "${RS_MATRIX_ORIGIN:?}"
+      RS_ACCOUNTS_FILE: /run/client/accounts.json
+      RS_KEYRING_FILE: /run/client/keyring.json
+      RS_VAULT_DIR: /app/vault
+      RS_NATS_USER: roomsense
+      RS_NATS_PASSWORD_FILE: /run/client/nats_password
+    volumes:
+      - "${RS_SECRETS_DIR:?}/client:/run/client:ro"
+      - vault:/app/vault
+volumes:
+  pg: {}
+  js: {}
+  vault: {}

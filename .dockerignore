@@ -1,0 +1,12 @@
+**
+!package*.json
+!tsconfig*.json
+!packages/
+!packages/**
+!scripts/
+!scripts/**
+**/node_modules
+**/.env*
+**/*.local.*
+**/*.pem
+**/*.key

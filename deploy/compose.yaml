@@ -1,0 +1,17 @@
+services:
+  room-sense:
+    build: ..
+    restart: unless-stopped
+    ports: ["127.0.0.1:8090:8090"]
+    environment:
+      RS_CONFIG_FILE: /run/secrets/rooms.json
+      RS_HS_TOKEN_FILE: /run/secrets/hs_token
+      RS_DATABASE_URL_FILE: /run/secrets/database_url
+      RS_NATS_URL_FILE: /run/secrets/nats_url
+    volumes:
+      - "${RS_SECRETS_DIR:?set RS_SECRETS_DIR}:/run/secrets:ro"
+    healthcheck:
+      test: ["CMD", "node", "scripts/probe.mjs", "/readyz"]
+      interval: 20s
+      timeout: 5s
+      retries: 3

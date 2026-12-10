@@ -1,0 +1,20 @@
+{
+  "name": "@dsh-matrix/room-sense",
+  "private": true,
+  "version": "1.5.0",
+  "type": "module",
+  "dependencies": {
+    "@arco-design/web-react": "^2.66.19",
+    "@dsh-matrix/gateway": "*",
+    "@matrix-org/matrix-sdk-crypto-nodejs": "0.7.0",
+    "nats": "^2.29.2",
+    "pg": "^8.23.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "saxes": "^6.0.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1"
+  }
+}
