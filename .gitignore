@@ -1,0 +1,18 @@
+node_modules/
+dist/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+*.tsbuildinfo
+
+# 本机运维脚本与凭据，不入仓
+.work/
+
+# 生成的 AppService 注册文件与令牌文件：只允许模板入仓
+deploy/matrix/registration.yaml
+deploy/matrix/registration.env
+deploy/matrix/*.local.yaml

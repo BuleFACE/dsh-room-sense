@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.base.json",
+
+  "include": [
+    "packages/*/src/**/*.ts",
+    "packages/*/test/**/*.ts",
+    "test/**/*.ts",
+    "packages/room-sense/*.ts"
+  ],
+  "exclude": ["node_modules", "**/dist"]
+}

@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: room-sense
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {app: room-sense}
+  template:
+    metadata:
+      labels: {app: room-sense}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: room-sense
+          image: room-sense:1.5.0
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          ports: [{containerPort: 8090, name: http}]
+          env:
+            - {name: RS_CONFIG_FILE, value: /run/secrets/rooms.json}
+            - {name: RS_HS_TOKEN_FILE, value: /run/secrets/hs_token}
+            - {name: RS_DATABASE_URL_FILE, value: /run/secrets/database_url}
+            - {name: RS_NATS_URL_FILE, value: /run/secrets/nats_url}
+          volumeMounts:
+            - {name: settings, mountPath: /run/secrets, readOnly: true}
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+      volumes:
+        - name: settings
+          secret: {secretName: room-sense}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: room-sense
+spec:
+  selector: {app: room-sense}
+  ports: [{port: 8090, targetPort: http}]

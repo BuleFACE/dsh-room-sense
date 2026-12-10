@@ -1,0 +1,11 @@
+{
+  "org": "demo",
+  "registration": "room-sense-test",
+  "rooms": {
+    "!sandbox:example.org": {
+      "level": "c1",
+      "encrypted": false,
+      "agents": ["@ops:example.org", "@dev:example.org"]
+    }
+  }
+}
